@@ -22,8 +22,11 @@ in later versions are compiled out unless you add them to the list. Run
 `go run ./cmd/featuretags --list` in the Tailscale source to see them.
 
 Each build produces `tailscale-<version>-<feature hash>-<arch>`, for example
-`tailscale-v1.104.2-bac268ed04d5-mipsle`. With `release` off, the binaries and
-the feature lists are kept as workflow artifacts for 7 days.
+`tailscale-v1.104.2-bac268ed04d5-mipsle`, along with a UPX-compressed
+`tailscale-<version>-<feature hash>-<arch>.upx` binary (`--best --lzma`) for
+UPX-supported architectures (`loong64`, `mips64`, `mips64le`, and `s390x` skip
+UPX compression with a warning). With `release` off, the binaries and the
+feature lists are kept as workflow artifacts for 7 days.
 
 ### Releases
 
@@ -100,6 +103,7 @@ The scripts:
   `build-tags.txt`, `feature-hash-input.txt` and `feature-hash.txt`.
 - `scripts/build.sh` builds one architecture with Tailscale's Go fork, pinned
   by the source tree's `go.toolchain.rev`, as official releases do.
+- `scripts/compress-upx.sh` compresses a built binary with UPX into `<binary>.upx`, skipping unsupported architectures.
 - `scripts/resolve-archs.sh` validates the architecture list for the build
   matrix.
 - `scripts/release.sh` creates or appends to the release.
