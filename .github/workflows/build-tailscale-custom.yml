@@ -127,11 +127,44 @@ jobs:
         NAME: tailscale-${{ needs.prepare.outputs.release_name }}
       run: tailscale-custom/scripts/build.sh tailscale "$ARCH" "$BUILD_TAGS" "$NAME" dist
 
+    - name: Install UPX
+      env:
+        UPX_VERSION: 5.3.1
+      run: |
+        case "$(uname -m)" in
+        x86_64)
+          tarball_arch=amd64_linux
+          expected_sha256=a559745c9de96101f77cab4a71c396556181b748fcade73e51cc5a6268dcecad
+          ;;
+        aarch64 | arm64)
+          tarball_arch=arm64_linux
+          expected_sha256=e227cff8f0458b9754c9fa8747d094237b34be0ad5466d6fc89d7cee542963a8
+          ;;
+        *)
+          echo "::error::No UPX tarball for runner architecture $(uname -m)"
+          exit 1
+          ;;
+        esac
+        tarball="upx-$UPX_VERSION-$tarball_arch.tar.xz"
+        curl -fsSL -o "$RUNNER_TEMP/$tarball" \
+          "https://github.com/upx/upx/releases/download/v$UPX_VERSION/$tarball"
+        echo "$expected_sha256  $RUNNER_TEMP/$tarball" | sha256sum -c -
+        mkdir -p "$RUNNER_TEMP/upx"
+        tar -xJf "$RUNNER_TEMP/$tarball" -C "$RUNNER_TEMP/upx" --strip-components=1
+        echo "$RUNNER_TEMP/upx" >> "$GITHUB_PATH"
+        "$RUNNER_TEMP/upx/upx" --version
+
+    - name: Compress tailscale-${{ needs.prepare.outputs.release_name }}-${{ matrix.arch }} with UPX
+      env:
+        ARCH: ${{ matrix.arch }}
+        NAME: tailscale-${{ needs.prepare.outputs.release_name }}
+      run: bash tailscale-custom/scripts/compress-upx.sh "$ARCH" "dist/$NAME-$ARCH"
+
     - name: Upload binary
       uses: actions/upload-artifact@v7
       with:
         name: tailscale-${{ needs.prepare.outputs.release_name }}-${{ matrix.arch }}
-        path: dist/tailscale-${{ needs.prepare.outputs.release_name }}-${{ matrix.arch }}
+        path: dist/tailscale-${{ needs.prepare.outputs.release_name }}-${{ matrix.arch }}*
         if-no-files-found: error
         retention-days: 7
 

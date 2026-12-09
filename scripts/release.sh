@@ -50,6 +50,8 @@ Tailscale $version built from the official source with a custom feature set.
 
 Each \`tailscale-$name-<arch>\` binary is tailscaled. If the \`cli\` feature is enabled, it also works as the CLI when invoked as \`tailscale\`: \`ln -s tailscale-$name-<arch> tailscale\`.
 
+For UPX-supported architectures, a UPX-compressed (\`--best --lzma\`) binary is also included as \`tailscale-$name-<arch>.upx\`.
+
 ### Enabled features ($(grep -c . enabled-features.txt || true))
 
 $(features enabled-features.txt)
